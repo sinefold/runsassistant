@@ -49,6 +49,10 @@ struct RunParams
 {
     int beats = 4;             // 1..16 integer (S4)
     double density = 4.0;      // 1..16 notes/beat (S4/D8)
+    // S4/D8 density mode: false = notes per beat (n = density x beats),
+    // true = tuplet ratio (density = notes, beats = the ratio's beat span;
+    // 7 notes over 4 beats is density 7, beats 4).
+    bool tupletMode = false;
     double curveStrength = 0.5;// 0..1 (S4)
     double accentStrength = 0.5; // 0..1 (S4)
     double arc = 0.0;          // -1..+1 (S4)
@@ -86,6 +90,13 @@ struct RunParams
     double humanizeVelAmt = 0.0;      // 0..0.5 relative deflection
     double humanizeTimingBeats = 0.0; // max |onset offset| in beats
 };
+
+// S5.3/D8: n clamp shared by the engine and the offline export capacity.
+constexpr int kMaxRunNotes = 4096;
+
+// S4/D8: planned note count. Notes-per-beat mode: round(density x beats);
+// tuplet mode: round(density) notes over the `beats` ratio span.
+int runNoteCount (const RunParams& p);
 
 // S5.9: one splitmix32 draw from the caller's state (used both for the
 // per-run humanize stream and by the processor to generate fresh seeds
@@ -154,7 +165,7 @@ public:
     uint32_t seedOfLastRun() const { return seedUsed_; }
 
 private:
-    static constexpr int kMaxNotes = 4096; // S5.3 n clamp
+    static constexpr int kMaxNotes = kMaxRunNotes; // S5.3 n clamp
     static constexpr int kMaxSounding = kMaxNotes;
 
     bool active_ = false;

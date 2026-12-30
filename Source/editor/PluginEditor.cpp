@@ -484,7 +484,8 @@ private:
         // attachments and host learn of every change, exactly like GUI edits.
         static const char* ids[RunsProcessor::kNumParams] = {
             "engine", "beats", "density", "curve", "accent", "arc",
-            "tonic", "mode", "walk", "overlap", "humanize", "seed"
+            "tonic", "mode", "walk", "overlap", "humanize", "seed",
+            "densityMode"
         };
         for (int i = 0; i < RunsProcessor::kNumParams; ++i)
         {
@@ -954,6 +955,7 @@ RunsEditor::RunsEditor (RunsProcessor& p)
     }
     processor.apvts.addParameterListener ("tonic", this);
     processor.apvts.addParameterListener ("mode", this);
+    processor.apvts.addParameterListener ("densityMode", this);
 
     // ---- Slider rows (S9) -----------------------------------------------
     styleParamRow (beats, "Beats",
@@ -993,6 +995,20 @@ RunsEditor::RunsEditor (RunsProcessor& p)
                 processor.apvts, sliderIds[i], sliderRows[i]->slider);
         sliderRows[i]->slider.addListener (this);
     }
+    // S4/D8: Tuplets mode. A 2-choice parameter rides a ButtonAttachment
+    // (same pattern as Walk): off = notes per beat, on = ratio mode, where
+    // the Beats slider is the ratio's beat span and Density its note count.
+    tupletButton.setName ("Tuplets mode");
+    tupletButton.setTooltip (
+        "Tuplets: turn the Beats and Density sliders into a ratio - Density "
+        "notes in the space of Beats beats. For example, Density 7 with "
+        "Beats 4 is a 7:4 tuplet: exactly 7 notes over 4 beats. Off: Density "
+        "is continuous notes per beat, as before.");
+    addAndMakeVisible (tupletButton);
+    tupletAttachment =
+        std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (
+            processor.apvts, "densityMode", tupletButton);
+    applyDensityModeUi();
     curveView = std::make_unique<CurveView>();
     curveView->setTooltip (
         "Run shape preview: left to right is time through the run, bottom "
@@ -1257,8 +1273,9 @@ RunsEditor::RunsEditor (RunsProcessor& p)
     copyButton.setName ("Copy to Clipboard");
     copyButton.setTooltip (
         "Copy the whole state - engine, scale (tonic, mode, ticks), Beats, "
-        "Density, Curve, Accent, Arc, Walk, Overlap and the settings - to "
-        "the system clipboard as JSON text.");
+        "Density, Density mode (notes per beat / tuplets), Curve, Accent, "
+        "Arc, Walk, Overlap and the settings - to the system clipboard as "
+        "JSON text.");
     copyButton.onClick = [this] { copyToClipboard(); };
     addAndMakeVisible (copyButton);
 
@@ -1343,6 +1360,7 @@ RunsEditor::~RunsEditor()
 {
     processor.apvts.removeParameterListener ("tonic", this);
     processor.apvts.removeParameterListener ("mode", this);
+    processor.apvts.removeParameterListener ("densityMode", this);
     // RUNV footer (S7): the last known geometry is the current one.
     processor.recordEditorWindowSize (getWidth(), getHeight());
     juce::LookAndFeel::setDefaultLookAndFeel (nullptr);
@@ -1458,6 +1476,43 @@ void RunsEditor::parameterChanged (const juce::String& paramID, float)
         refreshScaleTicks (false);
     if (paramID == "walk")
         syncWalkRadios(); // mirror the radio pair from inbound CC/automation
+    if (paramID == "densityMode")
+        applyDensityModeUi(); // automation / chunk load / paste
+}
+
+bool RunsEditor::isTupletsMode() const
+{
+    return readRangedParam (processor, "densityMode", 1.0f) >= 0.5f;
+}
+
+void RunsEditor::applyDensityModeUi()
+{
+    // S4/D8: the same two sliders mean different things per mode. Tuplets
+    // uses the ratio's note count (integer, 1..16) and beat span; notes per
+    // beat stays continuous. Labels, readouts, tooltips and the slider
+    // interval all follow the mode so the panel never lies about the units.
+    const bool tuplets = isTupletsMode();
+    const juce::String ratioTip =
+        "Tuplet ratio: this many notes in the space of the Beats value (7 "
+        "notes over 4 beats = 7:4).";
+    density.name.setText (tuplets ? "Notes" : "Density",
+                          juce::dontSendNotification);
+    density.slider.setRange (1.0, 16.0, tuplets ? 1.0 : 0.0);
+    density.name.setTooltip (tuplets
+        ? ratioTip
+        : juce::String ("Notes per beat: the run emits round(density x "
+                        "beats) notes. 1.0 is one note per beat."));
+    density.slider.setTooltip (density.name.getTooltip());
+    density.readout.setTooltip (density.name.getTooltip());
+    beats.slider.setTooltip (
+        tuplets
+            ? "Run length in host beats; in Tuplets mode this is the ratio's "
+              "beat span (7 notes over 4 beats = 7:4)."
+            : "Run length in host beats: how long the run takes to sweep "
+              "from the first note to the target pitch.");
+    beats.name.setTooltip (beats.slider.getTooltip());
+    beats.readout.setTooltip (beats.slider.getTooltip());
+    updateReadouts();
 }
 
 // Fold has no attachment (the Zig-zag ButtonAttachment owns the parameter,
@@ -1539,6 +1594,7 @@ void RunsEditor::pasteFromClipboard()
         // applied state: the tick grid (D12) and the walk radio pair (D13).
         refreshScaleTicks (false);
         syncWalkRadios();
+        applyDensityModeUi(); // S4/D8 labels follow the pasted mode
         updateReadouts();
         flashButton (pasteButton, "Pasted");
     }
@@ -1612,20 +1668,29 @@ void RunsEditor::sliderValueChanged (juce::Slider*)
 
 void RunsEditor::updateReadouts()
 {
+    const bool tuplets = isTupletsMode();
+    const int beatsNow = juce::roundToInt (
+        juce::jlimit (1.0, 16.0, beats.slider.getValue()));
+    const int notesNow = tuplets
+        ? juce::roundToInt (
+              juce::jlimit (1.0, 16.0, density.slider.getValue()))
+        : juce::roundToInt (
+              juce::jlimit (1.0, 16.0, density.slider.getValue())
+              * (double) beatsNow);
     if (curveView != nullptr)
         curveView->setShape (
             juce::jlimit (0.0, 1.0, curve.slider.getValue()),
-            juce::roundToInt (juce::jlimit (1.0, 16.0, density.slider.getValue())
-                                  * juce::jlimit (1.0, 16.0,
-                                                  beats.slider.getValue())),
+            notesNow,
             engineButtonState != 2); // Down mirrors; Off shows the up shape
     beats.readout.setText (
-        juce::String (juce::roundToInt (
-            juce::jlimit (1.0, 16.0, beats.slider.getValue()))),
+        tuplets ? juce::String (beatsNow) + " beats"
+                : juce::String (beatsNow),
         juce::dontSendNotification);
-    density.readout.setText (juce::String (density.slider.getValue(), 1)
-                                 + " n/beat",
-                             juce::dontSendNotification);
+    density.readout.setText (
+        tuplets ? juce::String (juce::jlimit (1, 16, notesNow)) + ":"
+                      + juce::String (beatsNow)
+                : juce::String (density.slider.getValue(), 1) + " n/beat",
+        juce::dontSendNotification);
     curve.readout.setText (juce::String (juce::roundToInt (
                                curve.slider.getValue() * 100.0))
                                + "%",
@@ -1811,7 +1876,7 @@ void RunsEditor::resized()
     if (true)
     {
         auto r = paramArea.removeFromTop (28);
-        const int fixed = 56 + 64 + 56 + 12 + 60 + 84 + 56;
+        const int fixed = 56 + 64 + 56 + 12 + 60 + 84 + 56 + 12 + 86;
         const int sliderW = (r.getWidth() - fixed) / 2;
         beats.name.setBounds (r.removeFromLeft (56));
         beats.slider.setBounds (r.removeFromLeft (sliderW));
@@ -1820,9 +1885,11 @@ void RunsEditor::resized()
         r.removeFromLeft (12);
         density.name.setBounds (r.removeFromLeft (60));
         density.slider.setBounds (r.removeFromLeft (
-            r.getWidth() - 84 - 56));
+            r.getWidth() - 84 - 56 - 12 - 86));
         density.readout.setBounds (r.removeFromLeft (84));
         density.cc.setBounds (r.removeFromLeft (56));
+        r.removeFromLeft (12);
+        tupletButton.setBounds (r.removeFromLeft (86).reduced (2, 2));
     }
     paramArea.removeFromTop (2);
     {

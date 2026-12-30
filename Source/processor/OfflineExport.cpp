@@ -44,6 +44,7 @@ runsp::RunParams RunsProcessor::makeExportRunParams (double bpm,
     runsp::RunParams p;
     p.beats = (int) std::lround (real (1, 1.0f, 16.0f));
     p.density = real (2, 1.0f, 16.0f);
+    p.tupletMode = real (12, 0.0f, 1.0f) >= 0.5f; // S4/D8 Density mode
     p.curveStrength = real (3, 0.0f, 1.0f);
     p.accentStrength = real (4, 0.0f, 1.0f);
     p.arc = real (5, -1.0f, 1.0f);
@@ -121,8 +122,7 @@ juce::File RunsProcessor::renderMidiExport (int startPitch, int targetPitch,
 
     // Exact capacity: n note-ons + n note-offs (a zig-zag parity drop only
     // shrinks n), plus a little slack so the core never has to report one.
-    const long long nL = std::lround (p.density * (double) p.beats);
-    const int n = (int) juce::jlimit (1LL, 4096LL, nL);
+    const int n = runsp::runNoteCount (p);
     exportEvents.resize ((size_t) (2 * n + 8));
 
     const runsp::OfflineRunResult r = runsp::renderRunOffline (

@@ -37,7 +37,7 @@ overlapping notes) or stop before the next note starts.
 | D5 | Pass-through | Engine Off: all MIDI passes through unmodified. Engine On: trigger pair and keyswitch traffic are absorbed; all other MIDI passes through |
 | D6 | Run cut | A run is cut immediately when either trigger note is released, or when the engine state changes, or on host transport discontinuity (loop wrap / seek). One run at a time; triggers during an active run are ignored |
 | D7 | Timing | Grid-locked to the host playhead (ppq). While stopped, a virtual grid at last-known bpm (default 120) from the trigger moment |
-| D8 | Density | Continuous slider, notes per beat, 1..16. Total run notes = round(density x beats). The timing curve warps onset spacing; note duration is not user-visible |
+| D8 | Density | Two modes. Notes/beat (default): continuous slider 1..16, total run notes = round(density x beats). Tuplets: Beats and Density become a ratio - Density is the note count, Beats the beat span (7 notes over 4 beats = 7:4, n = round(density), run span = beats). The timing curve warps onset spacing; note duration is not user-visible |
 | D9 | Shape | S-curve strength slider 0..100 percent. 0 = uniform spacing; positive = symmetric slow-fast-slow. Implementation: normalized power-S map (section 5.6); no negative direction in v1 |
 | D10 | Pitch walk | When the requested note count exceeds the scale degrees in the span: user chooses Fold (bounce back at the boundaries) or Zig-zag (periodic single backward steps distributed through the run) |
 | D11 | Velocity stack | base fade (trigger-note velocities) x accent emphasis (beat proximity) x arc (swell/taper), clamped 1..127 |
@@ -146,8 +146,8 @@ bindings are inert.
 | # | Parameter | Range | Default | Default CC |
 |---|---|---|---|---|
 | 1 | Engine switch | Off / Up / Down | Up | 87 (source-defined, see 3.1) |
-| 2 | Beats (run length) | 1..16, integer | 4 | 88 |
-| 3 | Density | 1..16 notes/beat, continuous | 5 | 89 |
+| 2 | Beats (run length / tuplet span) | 1..16, integer | 4 | 88 |
+| 3 | Density (notes/beat or tuplet notes) | 1..16, continuous (tuplets: rounded to notes) | 5 | 89 |
 | 4 | Curve strength | 0..100 percent | 22 | 90 |
 | 5 | Accent strength | 0..100 percent | 41 | 91 |
 | 6 | Arc | -100..+100 percent | +15 | 92 |
@@ -157,10 +157,13 @@ bindings are inert.
 | 10 | Note overlap | Off / On | On | none (not CC-mappable in v1) |
 | 11 | Humanize | Off / On | Off | none (not CC-mappable in v1) |
 | 12 | Seed | 0..999999, integer | 0 | none (not CC-mappable in v1) |
+| 13 | Density mode | Notes/beat / Tuplets | Notes/beat | none (not CC-mappable in v1) |
 
 Rows 11/12 are the S5.9 humanization pair: Humanize enables it, Seed 0 mints
-a fresh seed per run and any other value reproduces the run exactly. They have
-no CC binding (the bindings table stays eight rows wide, like row 10 in v1).
+a fresh seed per run and any other value reproduces the run exactly. Row 13
+is the S4/D8 density mode; in Tuplets mode the Beats and Density parameters
+are the ratio's beat span and note count (7:4 = 7 notes over 4 beats). Rows
+10..13 have no CC binding (the bindings table stays eight rows wide).
 
 CC value mapping for continuous parameters: linear scale CC 0..127 to the parameter
 range. Tonic: floor(CC x 12 / 128). Mode: floor(CC x nmodes / 128). Walk: 0..63 =
@@ -261,7 +264,8 @@ span_lo, span_hi = snap each to the nearest scale pitch class,
 v_start = trigger note velocity at span_lo's pitch-owner
 v_end   = trigger note velocity at span_hi's pitch-owner
 run_direction = engine state (Up: span_lo -> span_hi; Down: span_hi -> span_lo)
-n = clamp(round(density x beats), 1, 4096)
+n = clamp(round(density x beats), 1, 4096)   [Notes/beat mode]
+n = clamp(round(density), 1, 4096)           [Tuplets mode; span = beats]
 start_beat = aligned beat (5.1)
 onset_i (i = 0..n-1), in beats from start_beat:
     p_i = i / (n - 1)                      [endpoints inclusive]
@@ -484,7 +488,8 @@ range-clamp every field, ignore trailing bytes, reject truncated chunks (keep
 current state). Schema v2 adds the Overlap parameter; v1 chunks load with
 Overlap off. Schema v3 adds the Humanize/Seed parameters and the two humanize
 tunables (v1/v2 chunks load with Humanize off, Seed 0 and the tunables at
-their defaults). Runtime state (pending pair notes, active run, PRNG state and
+their defaults). Schema v4 adds the Density mode parameter; v1/v2/v3 chunks
+load with Density mode Notes/beat. Runtime state (pending pair notes, active run, PRNG state and
 the resolved humanize seed) is never persisted. No text preset files in v1. Every parameter edit marks the
 host state dirty (VST3 dirty flag / CLAP `stateMarkDirty`) except pure GUI
 geometry. The engine switch (GUI, CC, keyswitch, PC) mirrors into the Engine
@@ -509,8 +514,9 @@ every present field, keep absent fields), so a bad clipboard changes nothing.
 Section 4's table is exposed verbatim: Engine (discrete 3), Beats (int 1..16),
 Density (float 1..16), Curve (float 0..1), Accent (float 0..1), Arc (float -1..+1),
 Tonic (int 0..11 with value-to-string), Mode (int indexed), Walk (bool/discrete 2),
-Overlap (bool), Humanize (bool), Seed (int 0..999999). Settings and CC bindings
-are chunk-only, never parameters.
+Overlap (bool), Humanize (bool), Seed (int 0..999999), Density mode
+(discrete 2: Notes/beat / Tuplets). Settings and CC bindings are chunk-only,
+never parameters.
 
 ---
 
@@ -527,7 +533,7 @@ No list, no playhead display.
 | Tonic [C v]   Mode [Major v]                                               |
 | [x]C [x]C# [x]D [x]D# [x]E [x]F [x]F# [x]G [x]G# [x]A [x]A# [x]B           |
 +----------------------------------------------------------------------------+
-| Beats  [ 4 ]      Density [====o----] 5.0 n/beat                           |
+| Beats  [ 4 ]      Density [====o----] 5.0 n/beat      [ ] Tuplets          |
 | Curve   [==o-------] 22%   Accent [===o-----] 41%    Arc [==o-----] +15%    |
 | Walk: ( ) Fold  (x) Zig-zag   Overlap: [x] On                              |
 | [ curve preview: smooth curve bottom-left to top-right (Up), mirrored for Down ] |
@@ -557,11 +563,20 @@ No list, no playhead display.
   readout n/beat one decimal), Curve and Accent (percent), Arc (bipolar percent).
   Hover tooltips state the effect in plain language. All sliders mirror bound CCs
   (subsection 4) in real time without dirtying the chunk from MIDI input.
+* **Tuplets toggle (D8):** a checkbox beside the Density row, host parameter
+  with an attachment (GUI / automation / chunk both ways). Off: the rows read
+  `Beats` and `Density` in notes per beat. On: the same two sliders become the
+  ratio pair - the Density row relabels to `Notes`, snaps to whole notes, and
+  its readout shows `N:B` (Density notes in the space of Beats beats; 7 over
+  4 beats reads `7:4`), while `Beats` shows its span in beats. The engine sees
+  n = round(density) over the Beats span (5.3). Not CC-mappable in v1 (like
+  Overlap / Humanize / Seed).
 * **Walk radios:** Fold / Zig-zag, one selection.
 * **Curve shape preview:** a square static graph under the Walk/Overlap row plots
   the run itself as one smooth curve: horizontal = exact onset time
   (`beats x curveMap(i/(n-1))`, the engine's own maths sampled across the run;
-  n = round(density x beats) live from the sliders, clamped for display),
+  n = round(density x beats) or round(density) in Tuplets mode, live from the
+  sliders, clamped for display),
   vertical = pitch progress through the run. With Engine up the curve runs from
   bottom-left (first note, start of time) to top-right (last note, end of time);
   with Engine down it is mirrored, from top-left to bottom-right (Engine off
@@ -654,7 +669,9 @@ No list, no playhead display.
 
 * Headless conformance vectors (CTest): pair detection matrix (staggered / jabs /
   three-note chords / same-pitch), absorption + flush on engine-off, epsilon
-  alignment, endpoint snapping, fold and zig-zag walks (parity drop case
+  alignment, endpoint snapping, tuplet ratio note count + span (7:4 emits 7
+  notes ending at beat 4; chunk/clipboard/offline-export round trips),
+  fold and zig-zag walks (parity drop case
   included), curve map monotonicity + linearity at 0 percent + symmetric anchors,
   velocity stack math + clamps, accent falloff at exact/half-beat distances,
    gate math, tail-end hold of the final note until trigger release,
@@ -813,6 +830,20 @@ planned behavior, the shipped behavior, and the reason.
     Overlap exception in item 12). The resolved run seed is runtime state
     (never serialized); only the seed parameter (default 0 = fresh per run)
     persists.
+
+17. **Tuplet density mode (S4/D8).** Added at the owner request (user
+    feedback: switch between continuous notes-per-beat and a ratio such as
+    7:4). Shipped as host parameter row 13 (choice Notes/beat / Tuplets,
+    default Notes/beat, no CC binding) and a `Tuplets` checkbox beside the
+    Density row. In Tuplets mode the two existing sliders become the ratio:
+    Beats is the beat span and Density the note count, so 7 notes over 4
+    beats is Beats 4 + Density 7; n = round(density) and the run spans Beats
+    beats. Reusing the two sliders (rather than adding two new parameters)
+    keeps the CC bindings and automation lanes meaningful in both modes and
+    the panel compact. The parameter is appended at the end of the parameter
+    list so existing CC bindings and chunk offsets stay put; chunk schema v4
+    and clipboard JSON v3 add it, older chunks/payloads load with Notes/beat.
+    The offline export follows the same mode.
 
 ---
 

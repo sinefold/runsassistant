@@ -91,7 +91,7 @@
   <a href="#cuts">Cuts &amp; stopping</a>
   <h4>Panel</h4>
   <a href="#scale">Scale (tonic / mode / ticks)</a>
-  <a href="#shape">Beats, Density, Curve</a>
+  <a href="#shape">Beats, Density, Tuplets, Curve</a>
   <a href="#velocity">Accent, Arc, Overlap</a>
   <a href="#walk">Walk modes</a>
   <a href="#preview">Curve preview</a>
@@ -189,6 +189,8 @@ instruments, harp/guitar glissando-style lines that stay in key and on the beat.
   <li>Press play (or stay stopped - both work, see <a href="#shape">5</a>), then play two
   notes together, for example C4 and C5. The pair disappears and a 20-note C major run
   from C4 to C5 fires, aligned to the next beat.</li>
+  <li>Want a tuplet instead? Tick <strong>Tuplets</strong> beside the Density row and set
+  Beats 4 with Density 7 - that fires exactly 7 notes in the space of 4 beats (7:4).</li>
   <li>Release either trigger note early to cut the run; play around with
   <strong>Curve</strong> and <strong>Accent</strong> while you listen.</li>
 </ol>
@@ -292,14 +294,20 @@ as ordinary notes.</p>
   a blues lick, Blues.
 </div>
 
-<h2 id="shape">8. Beats, Density and Curve (the run's shape)</h2>
+<h2 id="shape">8. Beats, Density, Tuplets and Curve (the run's shape)</h2>
 <table>
   <tr><th>Control</th><th>Range / default</th><th>What it does</th></tr>
   <tr><td><strong>Beats</strong></td><td>1..16, default 4</td><td>How long the run takes to
   sweep from first note to target, in host beats. This is the run's time span; the held
-  trigger notes decide when the final note ends.</td></tr>
-  <tr><td><strong>Density</strong></td><td>1..16 notes/beat, default 5</td><td>Note count =
-  round(Density x Beats). Default: 5 x 4 = 20 notes.</td></tr>
+  trigger notes decide when the final note ends. In Tuplets mode this is also the
+  ratio's beat span.</td></tr>
+  <tr><td><strong>Density</strong></td><td>1..16 notes/beat, default 5</td><td>Notes per beat
+  mode: note count = round(Density x Beats). Default: 5 x 4 = 20 notes.</td></tr>
+  <tr><td><strong>Tuplets</strong></td><td>Off / On, default Off</td><td>Switches the same
+  two sliders into a ratio: the Density row becomes <em>Notes</em> and the pair means
+  Density notes in the space of Beats beats. 7 notes over 4 beats reads <code>7:4</code>;
+  the run emits exactly 7 notes ending at beat 4. Off: continuous notes per beat, as
+  before.</td></tr>
   <tr><td><strong>Curve</strong></td><td>0..100%, default 22</td><td>Timing shape. 0% = even,
   metronomic spacing. Higher = the run starts deliberately spread out, races through the
   middle, and settles at the end (slow, quick, slow).</td></tr>
@@ -362,7 +370,8 @@ has to repeat material. The choice is live at trigger time.</p>
   <li>The first note is always the run's start pitch and the last is always the target,
   whatever the walk does in between.</li>
   <li>With Zig-zag, an odd step count can require dropping one note (the run comes out one
-  note shorter than Density x Beats); the debug overlay counts these <em>parity drops</em>.</li>
+  note shorter than planned - Density x Beats, or Density in Tuplets mode); the debug
+  overlay counts these <em>parity drops</em>.</li>
 </ul>
 
 <h2 id="preview">11. Curve shape preview</h2>
@@ -438,8 +447,8 @@ and hands it to the OS as a file you can drop straight into your DAW:</p>
 
 <h2 id="clipboard">14. Copy &amp; Paste between instances</h2>
 <p>The bottom row moves the <em>whole</em> state - engine, scale (tonic, mode, ticks), Beats,
-Density, Curve, Accent, Arc, Walk, Overlap, Humanize, Seed and all the settings - through
-the system clipboard as JSON text.</p>
+Density, Density mode (Notes/beat or Tuplets), Curve, Accent, Arc, Walk, Overlap,
+Humanize, Seed and all the settings - through the system clipboard as JSON text.</p>
 <ul>
   <li><strong>Copy to Clipboard</strong> flushes the last held control values first, so the
   text is always current. The button flashes <em>Copied</em>.</li>
@@ -466,8 +475,9 @@ closes it). Everything here is saved in the project state (not exposed as host p
 number 0..127 or <code>none</code>. Defaults are CC88..CC95 in that order. Duplicate
 assignments are refused with a red warning on the row (the engine CC counts too). Incoming
 bound CCs are absorbed while the engine is on and mirrored live to the GUI; with the engine
-Off they pass through and the bindings are inert. Overlap, Humanize, Seed and the H.vel /
-H.time sliders are not CC-mappable.</p>
+Off they pass through and the bindings are inert. The Tuplets toggle, Overlap, Humanize,
+Seed and the H.vel / H.time sliders are not CC-mappable. The Density CC still drives the
+Density value in either mode (in Tuplets mode it sets the ratio's note count).</p>
 <h3>Tuning (raw values)</h3>
 <table>
   <tr><th>Field</th><th>Default</th><th>Meaning</th></tr>
@@ -561,7 +571,7 @@ the project modified, so your engine state is always saved.</p>
   <tr><th>#</th><th>Parameter</th><th>Range</th><th>Default</th><th>Default CC</th></tr>
   <tr><td>1</td><td>Engine switch</td><td>Off / Up / Down</td><td>Up</td><td>87</td></tr>
   <tr><td>2</td><td>Beats</td><td>1..16</td><td>4</td><td>88</td></tr>
-  <tr><td>3</td><td>Density</td><td>1..16 notes/beat</td><td>5</td><td>89</td></tr>
+  <tr><td>3</td><td>Density</td><td>1..16 (notes/beat or tuplet notes)</td><td>5</td><td>89</td></tr>
   <tr><td>4</td><td>Curve</td><td>0..100%</td><td>22</td><td>90</td></tr>
   <tr><td>5</td><td>Accent</td><td>0..100%</td><td>41</td><td>91</td></tr>
   <tr><td>6</td><td>Arc</td><td>-100..+100%</td><td>+15</td><td>92</td></tr>
@@ -571,6 +581,7 @@ the project modified, so your engine state is always saved.</p>
   <tr><td>10</td><td>Overlap</td><td>Off / On</td><td>On</td><td>none</td></tr>
   <tr><td>11</td><td>Humanize</td><td>Off / On</td><td>Off</td><td>none</td></tr>
   <tr><td>12</td><td>Seed</td><td>0..999999</td><td>0</td><td>none</td></tr>
+  <tr><td>13</td><td>Density mode</td><td>Notes/beat / Tuplets</td><td>Notes/beat</td><td>none</td></tr>
 </table>
 
 <h2 id="faq">21. FAQ &amp; tips</h2>
@@ -604,6 +615,10 @@ you can audition settings with the transport parked.</p>
 <h4>Why does the last note keep ringing past Beats?</h4>
 <p>By design: Beats sets the sweep span; the held target note ends when you release a
 trigger note (see section 6).</p>
+<h4>How do I get a 7:4 tuplet?</h4>
+<p>Tick <strong>Tuplets</strong> beside the Density row, set <strong>Beats</strong> to 4 and
+drag <strong>Density/Notes</strong> to 7. The readout shows <code>7:4</code> and each run
+emits 7 notes over 4 beats. Any ratio in range works the same way (3:2, 5:4, 11:8, ...).</p>
 <h4>Shortcut keys.</h4>
 <p>None are special, except <span class="kbd">Esc</span> closing Settings. Seed fields commit
 on <span class="kbd">Return</span> or focus loss; double-click the H.vel/H.time sliders to

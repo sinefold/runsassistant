@@ -45,6 +45,7 @@ void testDefaults()
     equal ("overlap", 1.0f);
     equal ("humanize", 0.0f); // S5.9: off by default
     equal ("seed", 0.0f);     // S5.9: 0 = fresh seed each run
+    equal ("densityMode", 0.0f); // S4/D8: notes per beat by default
 }
 
 void testStateRoundTrip()

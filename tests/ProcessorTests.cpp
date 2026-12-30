@@ -760,6 +760,7 @@ void tuneChunkDefaults (RunsProcessor& p)
     setParam (p, "overlap", 1.0f);
     setParam (p, "humanize", 1.0f);
     setParam (p, "seed", 424242.0f);
+    setParam (p, "densityMode", 1.0f); // S4/D8 tuplets
     p.settings.engineSourceType = 2;
     p.settings.engineNumber = 90;
     p.settings.engineNoteNumbers[0] = 40;
@@ -788,13 +789,14 @@ bool chunkValuesRetained (RunsProcessor& a, RunsProcessor& b,
     bool ok = true;
     const char* ids[RunsProcessor::kNumParams] = { "engine", "beats", "density",
         "curve", "accent", "arc", "tonic", "mode", "walk", "overlap",
-        "humanize", "seed" };
+        "humanize", "seed", "densityMode" };
     for (int i = 0; i < RunsProcessor::kNumParams; ++i)
     {
         if (! withOverlap
             && (i == RunsProcessor::kOverlapIndex
                 || i == RunsProcessor::kHumanizeIndex
-                || i == RunsProcessor::kSeedIndex))
+                || i == RunsProcessor::kSeedIndex
+                || i == RunsProcessor::kDensityModeIndex))
             continue;
         if (std::fabs (paramReal (a, ids[i]) - paramReal (b, ids[i])) > 1e-4f)
             ok = false;
@@ -824,9 +826,9 @@ bool allDefaults (const RunsProcessor& p)
 {
     const char* ids[RunsProcessor::kNumParams] = { "engine", "beats", "density",
         "curve", "accent", "arc", "tonic", "mode", "walk", "overlap",
-        "humanize", "seed" };
+        "humanize", "seed", "densityMode" };
     const float defaults[RunsProcessor::kNumParams] =
-        { 1, 4, 5, 0.22f, 0.41f, 0.15f, 0, 0, 1, 1, 0, 0 };
+        { 1, 4, 5, 0.22f, 0.41f, 0.15f, 0, 0, 1, 1, 0, 0, 0 };
     bool ok = true;
     for (int i = 0; i < RunsProcessor::kNumParams; ++i)
     {
@@ -932,14 +934,14 @@ void testChunkV1BackwardCompatible()
     a.getStateInformation (data);
     std::vector<uint8_t> blob ((uint8_t*) data.getData(),
                                (uint8_t*) data.getData() + data.getSize());
-    // Rewrite the v3 chunk as v1: version 1, the three v2/v3-only param
-    // floats (Overlap/Humanize/Seed, starting at 8 + 9*4) shifted out, then
-    // the v3-only 8-byte humanize settings tail (after the 34-byte v1/v2
-    // settings) shifted out in front of the RUNV footer.
+    // Rewrite the v4 chunk as v1: version 1, the four v2/v3/v4-only param
+    // floats (Overlap/Humanize/Seed/DensityMode, starting at 8 + 9*4)
+    // shifted out, then the v3-only 8-byte humanize settings tail (after the
+    // 34-byte v1/v2 settings) shifted out in front of the RUNV footer.
     const uint32_t v = 1;
     std::memcpy (blob.data() + 4, &v, 4);
     const size_t extraParamsAt = 8 + 9 * 4;
-    const size_t extraParamsBytes = 3 * 4;
+    const size_t extraParamsBytes = 4 * 4;
     std::memmove (blob.data() + extraParamsAt,
                   blob.data() + extraParamsAt + extraParamsBytes,
                   blob.size() - extraParamsAt - extraParamsBytes);
@@ -954,6 +956,7 @@ void testChunkV1BackwardCompatible()
     CHECK (paramReal (b, "overlap") == 0.0f);  // v1 chunk: Overlap off (S7)
     CHECK (paramReal (b, "humanize") == 0.0f); // v1 chunk: Humanize off
     CHECK (paramReal (b, "seed") == 0.0f);     // v1 chunk: Seed 0
+    CHECK (paramReal (b, "densityMode") == 0.0f); // v1: notes per beat
 }
 
 void testChunkV2BackwardCompatible()
@@ -969,8 +972,8 @@ void testChunkV2BackwardCompatible()
                                (uint8_t*) data.getData() + data.getSize());
     const uint32_t v = 2;
     std::memcpy (blob.data() + 4, &v, 4);
-    const size_t extraParamsAt = 8 + 10 * 4; // Humanize/Seed floats
-    const size_t extraParamsBytes = 2 * 4;
+    const size_t extraParamsAt = 8 + 10 * 4; // Humanize/Seed/DensityMode
+    const size_t extraParamsBytes = 3 * 4;
     std::memmove (blob.data() + extraParamsAt,
                   blob.data() + extraParamsAt + extraParamsBytes,
                   blob.size() - extraParamsAt - extraParamsBytes);
@@ -984,9 +987,40 @@ void testChunkV2BackwardCompatible()
     CHECK (chunkValuesRetained (a, b, false));
     CHECK (paramReal (b, "humanize") == 0.0f);
     CHECK (paramReal (b, "seed") == 0.0f);
+    CHECK (paramReal (b, "densityMode") == 0.0f);
     runsp::PluginSettings d;
     CHECK (b.settings.humanizeVelPercent == d.humanizeVelPercent);
     CHECK (b.settings.humanizeTimingMs == d.humanizeTimingMs);
+}
+
+void testChunkV3BackwardCompatible()
+{
+    // A v3 chunk (12 parameters, pre-tuplets schema) loads with Density mode
+    // at Notes/beat and everything else intact (including the v3 humanize
+    // state and tunables).
+    RunsProcessor a;
+    tuneChunkDefaults (a);
+    juce::MemoryBlock data;
+    a.getStateInformation (data);
+    std::vector<uint8_t> blob ((uint8_t*) data.getData(),
+                               (uint8_t*) data.getData() + data.getSize());
+    const uint32_t v = 3;
+    std::memcpy (blob.data() + 4, &v, 4);
+    const size_t extraParamsAt = 8 + 12 * 4; // DensityMode float
+    const size_t extraParamsBytes = 4;
+    std::memmove (blob.data() + extraParamsAt,
+                  blob.data() + extraParamsAt + extraParamsBytes,
+                  blob.size() - extraParamsAt - extraParamsBytes);
+    blob.resize (blob.size() - extraParamsBytes);
+    RunsProcessor b;
+    b.setStateInformation (blob.data(), (int) blob.size());
+    CHECK (chunkValuesRetained (a, b, false));
+    CHECK (paramReal (b, "densityMode") == 0.0f);
+    CHECK (paramReal (b, "overlap") == 1.0f);   // v3 state preserved
+    CHECK (paramReal (b, "humanize") == 1.0f);
+    CHECK (paramReal (b, "seed") == 424242.0f);
+    CHECK (b.settings.humanizeVelPercent == 17.5f);
+    CHECK (b.settings.humanizeTimingMs == 11.25f);
 }
 
 void testJsonClipboardRoundTrip()
@@ -1001,6 +1035,7 @@ void testJsonClipboardRoundTrip()
     CHECK (text.contains ("\"customOffsets\""));
     CHECK (text.contains ("\"humanize\""));          // S5.9 params (v2 JSON)
     CHECK (text.contains ("\"humanizeVelPercent\"")); // S5.9 settings keys
+    CHECK (text.contains ("\"densityMode\""));        // S4/D8 tuplets (v3 JSON)
     RunsProcessor b;
     juce::String error;
     CHECK (b.applyStateFromJsonText (text, error));
@@ -1097,6 +1132,37 @@ void testStateSavedFullyRoundTrip()
     b.setStateInformation (data.getData(), (int) data.getSize());
     CHECK (paramReal (b, "engine") == 2.0f);
     CHECK (paramReal (b, "beats") == 9.0f);
+}
+
+void testTupletDensityMode()
+{
+    // S4/D8 tuplets through the REAL processBlock: the Beats and Density
+    // sliders become a ratio. 7 notes in the space of 4 beats must emit
+    // exactly 7 note-ons, linearly spaced (curve 0) across 4 beats.
+    RunsProcessor p;
+    auto* mode = p.apvts.getParameter ("densityMode");
+    CHECK (mode != nullptr);
+    if (mode == nullptr)
+        return;
+    setUpMatrix (p); // engine Up, curve 0, accent 0, arc 0, walk Fold
+    setParam (p, "densityMode", 1.0f); // Tuplets
+    setParam (p, "density", 7.0f);     // 7 notes
+    setParam (p, "beats", 4.0f);       // over 4 beats = 7:4
+    Runner r (p, 2048);
+    r.run (bufferOf ({
+        { 0, juce::MidiMessage::noteOn (1, 60, (juce::uint8) 100) },
+        { 0, juce::MidiMessage::noteOn (1, 64, (juce::uint8) 100) },
+    }), 60);
+
+    CHECK_EQ (countIf (r.out, isNoteOn), 7);
+    CHECK_EQ (countIf (r.out, isNoteOff), 6); // final target note still held
+    // 4 beats at 44.1 kHz / 120 bpm = 88200 samples; 6 gaps of 14700.
+    for (int i = 0; i < 7; ++i)
+    {
+        const int s = i * 14700;
+        const int b = s / 2048;
+        CHECK (hasNoteOnAt (r.out, b, s - b * 2048));
+    }
 }
 
 void testOverlapParamEmission()
@@ -1625,6 +1691,50 @@ void testOfflineExportMidiFile()
     CHECK_EQ (errSame, juce::String ("Start = target"));
 }
 
+// S4/D8 tuplets in the offline export: the dragged file must carry exactly
+// the ratio's note count with the last onset at the end of the ratio span.
+void testOfflineExportTuplets()
+{
+    RunsProcessor p;
+    setParam (p, "beats", 4.0f);
+    setParam (p, "density", 7.0f);
+    setParam (p, "densityMode", 1.0f); // 7:4
+    setParam (p, "tonic", 0.0f);
+    setParam (p, "mode", 0.0f);
+    setParam (p, "curve", 0.0f);
+    setParam (p, "accent", 0.0f);
+    setParam (p, "arc", 0.0f);
+    setParam (p, "overlap", 0.0f);
+    setParam (p, "walk", 0.0f);
+
+    juce::String err;
+    const juce::File f = p.renderMidiExport (60, 72, 100, 90, err);
+    CHECK (err.isEmpty());
+    CHECK (f.existsAsFile());
+    juce::FileInputStream in (f);
+    CHECK (in.openedOk());
+    juce::MidiFile mf;
+    CHECK (mf.readFrom (in));
+    const juce::MidiMessageSequence* tr = mf.getTrack (0);
+    CHECK (tr != nullptr);
+    if (tr == nullptr)
+        return;
+
+    int ons = 0;
+    long lastOnTick = -1;
+    for (int i = 0; i < tr->getNumEvents(); ++i)
+    {
+        const juce::MidiMessage& m = tr->getEventPointer (i)->message;
+        if (m.isNoteOn())
+        {
+            ++ons;
+            lastOnTick = (long) m.getTimeStamp();
+        }
+    }
+    CHECK_EQ (ons, 7);
+    CHECK_EQ (lastOnTick, 4L * 480L); // last onset exactly at beat 4
+}
+
 // Audio bus (S2): an instrument slot deactivates the plug-in's input bus, and
 // the VST3 wrapper then hands processBlock output channels that were never
 // written (raw scratch memory). The old per-channel self-copy was a no-op and
@@ -1709,10 +1819,12 @@ int main()
     testChunkVersionRejected();
 testChunkV1BackwardCompatible();
 testChunkV2BackwardCompatible();
+testChunkV3BackwardCompatible();
 testJsonClipboardRoundTrip();
     testJsonClipboardRejected();
     testJsonClipboardPartialAndClamped();
     testStateSavedFullyRoundTrip();
+    testTupletDensityMode();
     testOverlapParamEmission();
     testEngineChainQueuePath();
     testEngineChainParamPath();
@@ -1725,6 +1837,7 @@ testJsonClipboardRoundTrip();
 testAccentWeightsReachEngine();
 testHumanizeSeedResolution();
 testOfflineExportMidiFile();
+    testOfflineExportTuplets();
     testAudioBusSilentWhenInputBusDisabled();
     testAudioPassesThroughWhenInputBusEnabled();
     std::printf ("%s (%d failures)\n",

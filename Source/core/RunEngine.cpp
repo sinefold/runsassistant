@@ -6,6 +6,19 @@
 namespace runsp
 {
 
+int runNoteCount (const RunParams& p)
+{
+    // S4/D8: density mode. Notes per beat: round(density x beats). Tuplets:
+    // the two values are a ratio - density is the note count and beats is
+    // the span (7 notes over 4 beats = 7).
+    const long long raw = p.tupletMode
+        ? (long long) std::lround (p.density)
+        : (long long) std::lround (p.density * (double) p.beats);
+    if (raw < 1)
+        return 1;
+    return raw > kMaxRunNotes ? kMaxRunNotes : (int) raw;
+}
+
 uint32_t humanizePrngNext (uint32_t& state)
 {
     // S5.9: splitmix32 - a bijective, allocation-free mixing function; the
@@ -78,11 +91,8 @@ bool RunEngine::startRun (const PairTrigger& t, const RunParams& p)
     if (scale.snapSpan (t.pitchLo, t.pitchHi, &spanLo, &spanHi))
         return false;
 
-    // S5.3: n = clamp(round(density x beats), 1, 4096).
-    long long nL = (long long) std::lround (p.density * (double) p.beats);
-    if (nL < 1) nL = 1;
-    if (nL > kMaxNotes) nL = kMaxNotes;
-    int n = (int) nL;
+    // S5.3/D8: notes-per-beat or tuplet ratio, clamped 1..4096.
+    const int n = runNoteCount (p);
 
     int spanPitches[130];
     const int L = scale.buildSpan (spanLo, spanHi, spanPitches, 130);

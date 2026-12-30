@@ -217,11 +217,12 @@ public:
     };
     PlayheadSnapshot playheadSnapshot;
 
-    static constexpr int kNumParams = 12;
+    static constexpr int kNumParams = 13;
     static constexpr int kEngineIndex = 0;
     static constexpr int kOverlapIndex = 9;   // S5.8 overlap toggle
     static constexpr int kHumanizeIndex = 10; // S5.9 humanize toggle
     static constexpr int kSeedIndex = 11;     // S5.9 humanize seed (0 = fresh)
+    static constexpr int kDensityModeIndex = 12; // S4/D8 tuplets toggle
 
     // S4 parameter real-value ranges shared by the CC mapping (D13) and the
     // chunk clamps (S7).
@@ -290,10 +291,11 @@ private:
     // APVTS (S4). normSeen must never coincide with a legal first value, so
     // ALL slots start at -1 (a zero-init here masked the overlap bool's
     // first change in the live[] sync and pinned runs to the old default).
-    float live[kNumParams]       = { 0, 4, 4, 0.5f, 0.5f, 0, 0, 0, 0, 0, 0, 0 };
+    float live[kNumParams]       = { 0, 4, 4, 0.5f, 0.5f, 0, 0, 0, 0, 0, 0, 0,
+                                     0 };
     float normSeen[kNumParams]   = { -1.0f, -1.0f, -1.0f, -1.0f, -1.0f,
                                      -1.0f, -1.0f, -1.0f, -1.0f, -1.0f,
-                                     -1.0f, -1.0f };
+                                     -1.0f, -1.0f, -1.0f };
 
     double sampleRate_ = 48000.0;
     int lastBlockSamples_ = 512;

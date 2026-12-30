@@ -16,7 +16,9 @@ class MidiDragButton;
 //   title row:   title + Settings button + engine Off/Up/Down toggles
 //   scale row:   tonic combo, mode combo (17 entries), 12 pitch-class ticks
 //   param rows:  Beats (stepped), Density, Curve, Accent, Arc + readouts
-//                and a "ccNN:VV" bound-CC badge on every CC-mapped control
+//                and a "ccNN:VV" bound-CC badge on every CC-mapped control;
+//                the Tuplets toggle turns Beats/Density into a ratio pair
+//                (S4/D8: 7 notes over 4 beats = 7:4)
 //   walk row:    Fold / Zig-zag radios (walk param) + Overlap legato toggle
 //   curve strip: square curve shape preview + Humanize toggle / Seed field /
 //                humanize strength sliders (S5.9) to the right of it (S9)
@@ -123,6 +125,15 @@ private:
 
     // Parameter sliders + readouts
     ParamRow beats, density, curve, accent, arc;
+    // S4/D8 density mode: off = notes per beat, on = tuplets, where Beats and
+    // Density become the ratio sliders (7 over 4 beats = 7:4).
+    juce::ToggleButton tupletButton { "Tuplets" };
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment>
+        tupletAttachment;
+    // Re-labels the Beats/Density rows for the current density mode (also
+    // sets the Density slider's integer interval in tuplets mode).
+    void applyDensityModeUi();
+    bool isTupletsMode() const;
     // Last badge text per label (updateCcBadges only writes on change; the
     // badges refresh at 20 Hz). Index order: 0..4 beats..arc, 5 tonic,
     // 6 mode, 7 walk, 8 engine.

@@ -327,6 +327,29 @@ TEST_CASE (engine_simple_scale_run_both_modes_same)
     CHECK_EQ (pf.back(), 67);
 }
 
+TEST_CASE (engine_tuplet_ratio_note_count_and_span)
+{
+    // S4/D8 tuplets: the two values are a ratio, not a density. Density 7
+    // over 4 beats is a 7:4 tuplet: exactly 7 notes, last onset exactly at
+    // the end of the 4-beat span (linearly spaced with curve 0).
+    RunEngine e;
+    RunParams p = basicParams (7.0, 4);
+    p.tupletMode = true;
+    CHECK (e.startRun (trig (60, 72, 0.0), p));
+    CHECK_EQ (e.noteCount(), 7);
+    CHECK_EQ (e.notesEmitted(), 0);
+    CHECK_NEAR (e.onsetOf (0), 0.0, 1e-12);
+    CHECK_NEAR (e.onsetOf (1), 4.0 / 6.0, 1e-12);
+    CHECK_NEAR (e.onsetOf (6), 4.0, 1e-12);
+    e.cancel();
+
+    // The same values in notes-per-beat mode are still a density.
+    p.tupletMode = false;
+    CHECK (e.startRun (trig (60, 72, 0.0), p));
+    CHECK_EQ (e.noteCount(), 28);
+    e.cancel();
+}
+
 TEST_CASE (engine_fold_overdense)
 {
     RunEngine e;

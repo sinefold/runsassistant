@@ -28,18 +28,19 @@ constexpr int kCcNone = 255;          // S4 "none" binding sentinel
 constexpr int kCcAllNotesOff = 123;   // S5.6 cut source
 
 // S7 chunk layout: magic "RUN1" + u32 schema_version + raw parameter
-// values (9 in v1, 10 from v2: Overlap, 12 from v3: Humanize + Seed) +
-// settings (source type + engine numbers + 8 bindings + 4 tuning constants
-// + custom mask + 2 humanize tunables from v3) + optional trailing RUNV
-// window-size footer. v1 chunks load with Overlap off, v1/v2 chunks load
-// with Humanize off and the default tunables (S7 range-clamps +
+// values (9 in v1, 10 from v2: Overlap, 12 from v3: Humanize + Seed, 13
+// from v4: Density mode) + settings (source type + engine numbers + 8
+// bindings + 4 tuning constants + custom mask + 2 humanize tunables from
+// v3) + optional trailing RUNV window-size footer. Older chunks load with
+// the newer parameters at their defaults (S7 range-clamps +
 // backwards-compatible read).
 constexpr uint8_t kChunkMagic[4]  = { 'R', 'U', 'N', '1' };
 constexpr uint8_t kFooterMagic[4] = { 'R', 'U', 'N', 'V' };
-constexpr uint32_t kChunkVersion = 3;
+constexpr uint32_t kChunkVersion = 4;
 constexpr uint32_t kChunkMinVersion = 1; // v1 chunks load (defaults fill in)
 constexpr int kParamsV1 = 9;
 constexpr int kParamsV2 = 10;
+constexpr int kParamsV3 = 12;
 constexpr int kSettingsBytes = 1                    // source type
     + 1                                             // engine CC number
     + 3 + 3                                         // engine notes / PCs
@@ -57,13 +58,15 @@ constexpr int kChunkMinSize = 4                     // magic
 // clipboard JSON and any other id-driven sweep.
 const char* const kParamIds[RunsProcessor::kNumParams] = {
     "engine", "beats", "density", "curve", "accent", "arc",
-    "tonic", "mode", "walk", "overlap", "humanize", "seed"
+    "tonic", "mode", "walk", "overlap", "humanize", "seed",
+    "densityMode"
 };
 
 // Clipboard JSON schema version (S7/S9); bumped when the payload shape
 // changes, older versions still load (chunk-style forward/backward rule).
-// v2 adds Humanize/Seed params and the two humanize settings keys.
-constexpr int kClipboardJsonVersion = 2;
+// v2 adds Humanize/Seed params and the two humanize settings keys; v3 adds
+// the Density mode parameter (tuplets toggle).
+constexpr int kClipboardJsonVersion = 3;
 
 void writeU32 (juce::MemoryOutputStream& mo, uint32_t v) { mo.write (&v, 4); }
 
@@ -230,6 +233,12 @@ RunsProcessor::createParameterLayout()
                 [] (bool v, int) { return juce::String (v ? "On" : "Off"); })));
     layout.add (std::make_unique<juce::AudioParameterInt> (
         juce::ParameterID { "seed", 1 }, "Seed", 0, 999999, 0));
+    // S4/D8: Density mode. Notes/beat (default, current behavior) or
+    // Tuplets, where Beats and Density become a ratio (7 notes over 4 beats
+    // = 7:4). Not CC-mappable in v1 (same rule as Overlap/Humanize/Seed).
+    layout.add (std::make_unique<juce::AudioParameterChoice> (
+        juce::ParameterID { "densityMode", 1 }, "Density mode",
+        juce::StringArray { "Notes/beat", "Tuplets" }, 0));
     return layout;
 }
 
@@ -270,7 +279,8 @@ bool RunsProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
 float RunsProcessor::realValueMinOf (int paramIndex)
 {
     static constexpr float mins[kNumParams] =
-        { 0.0f, 1.0f, 1.0f, 0.0f, 0.0f, -1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
+        { 0.0f, 1.0f, 1.0f, 0.0f, 0.0f, -1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+          0.0f, 0.0f };
     return paramIndex >= 0 && paramIndex < kNumParams ? mins[paramIndex] : 0.0f;
 }
 
@@ -278,7 +288,7 @@ float RunsProcessor::realValueMaxOf (int paramIndex)
 {
     static constexpr float maxs[kNumParams] =
         { 2.0f, 16.0f, 16.0f, 1.0f, 1.0f, 1.0f, 11.0f, (float) kNumModes,
-          1.0f, 1.0f, 1.0f, 999999.0f };
+          1.0f, 1.0f, 1.0f, 999999.0f, 1.0f };
     return paramIndex >= 0 && paramIndex < kNumParams ? maxs[paramIndex] : 0.0f;
 }
 
@@ -291,7 +301,8 @@ bool RunsProcessor::paramIsDiscrete (int paramIndex)
         || paramIndex == 8            // walk (choice)
         || paramIndex == kOverlapIndex   // overlap (bool)
         || paramIndex == kHumanizeIndex  // humanize (bool)
-        || paramIndex == kSeedIndex;     // seed (int)
+        || paramIndex == kSeedIndex      // seed (int)
+        || paramIndex == kDensityModeIndex; // density mode (choice)
 }
 
 void RunsProcessor::markStateDirty()
@@ -719,7 +730,8 @@ void RunsProcessor::getStateInformation (juce::MemoryBlock& destData)
     writeU32 (mo, kChunkVersion);
 
     // All parameters as raw (real) values (S7), including Humanize/Seed
-    // from schema v3 - the resolved run seed itself is never serialized.
+    // from schema v3 and Density mode from v4 - the resolved run seed itself
+    // is never serialized.
     for (int i = 0; i < kNumParams; ++i)
         writeF32 (mo, ranged[i]->convertFrom0to1 (ranged[i]->getValue()));
 
@@ -760,10 +772,12 @@ void RunsProcessor::setStateInformation (const void* data, int sizeInBytes)
     if (version < kChunkMinVersion || version > kChunkVersion)
         return; // unknown schema: reject, keep current state (S7)
     // v1: 9 parameters (Overlap defaults); v2: 10 (Humanize/Seed defaults);
-    // v3: all kNumParams. Missing trailing params read as 0 = Overlap off,
-    // Humanize off, Seed 0 (S7 backwards-compatible read).
-    const int nParams = version >= 3 ? kNumParams
-                       : (version >= 2 ? kParamsV2 : kParamsV1);
+    // v3: 12 (Density mode defaults); v4: all kNumParams. Missing trailing
+    // params read as 0 = Overlap off, Humanize off, Seed 0,
+    // Density mode Notes/beat (S7 backwards-compatible read).
+    const int nParams = version >= 4 ? kNumParams
+                       : (version >= 3 ? kParamsV3
+                          : (version >= 2 ? kParamsV2 : kParamsV1));
     size_t p = 8;
     auto need = [&] (size_t n) { return (int) (p + n) <= sizeInBytes; };
 
@@ -1442,6 +1456,7 @@ runsp::RunParams RunsProcessor::makeRunParams (
     runsp::RunParams p;
     p.beats = (int) std::lround (juce::jlimit (1.0f, 16.0f, live[1]));
     p.density = juce::jlimit (1.0, 16.0, (double) live[2]);
+    p.tupletMode = live[kDensityModeIndex] >= 0.5f; // S4/D8
     p.curveStrength = juce::jlimit (0.0, 1.0, (double) live[3]);
     p.accentStrength = juce::jlimit (0.0, 1.0, (double) live[4]);
     p.arc = juce::jlimit (-1.0, 1.0, (double) live[5]);
