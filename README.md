@@ -10,6 +10,10 @@ number of host beats.
 Insert it before a virtual instrument: it makes no sound of its own, consumes
 the trigger pair, and passes everything else straight through.
 
+> Discussion, feedback and user demos: [Runs Assistant on VI-Control](https://vi-control.net/community/threads/latest-release-0-1-3-2026-oct-09-runs-assistant-free-plugin.175704/).
+
+![Runs Assistant plug-in UI](docs/media/ui.png)
+
 ## Features
 
 - Trigger a run by playing two notes together; engine Off / Up / Down
@@ -24,13 +28,43 @@ the trigger pair, and passes everything else straight through.
 - VST3, CLAP and Audio Unit (`aumf` + `aumi` MIDI FX), plus a dev Standalone
 - Headless CTest suite: core vectors, processor conformance, randomized invariants
 
+## Demos and screenshots
+
+[![Watch the Runs Assistant quick demo on YouTube](docs/media/video-demo.jpg)](https://www.youtube.com/watch?v=ZLnuUFAS-_o)
+
+*[Runs Assistant (Beta) Quick Demo](https://www.youtube.com/watch?v=ZLnuUFAS-_o) on YouTube.*
+
+**Audio demos**
+
+| Demo | Length | What it shows |
+|---|---|---|
+| [Dimension strings](docs/media/demo-dimension-strings.mp3) | 42 s | Octatonic half-whole scale with a slow S-curve, dimension strings |
+| [VWinds flute](docs/media/demo-vwinds-flute.mp3) | 18 s | CC87 direction and CC88 beat count driving a run on a VWinds flute |
+
+**Screenshots**
+
+![Runs Assistant plug-in UI](docs/media/ui.png)
+
+*Plug-in panel: scale grid, Beats, Density, Curve, Accent, Arc, Walk, Overlap, curve preview, MIDI export and Copy/Paste.*
+
+![Runs Assistant generated run in the DAW piano roll](docs/media/daw-piano-roll.png)
+
+*Generated run and CC automation lanes in the DAW piano roll.*
+
+![Earlier Runs Assistant development UI](docs/media/ui-early.webp)
+
+*Earlier development UI preview.*
+
+More demos and discussion are in the [VI-Control release thread](https://vi-control.net/community/threads/latest-release-0-1-3-2026-oct-09-runs-assistant-free-plugin.175704/).
+
 ## Download and install
 
 Release zips are produced by `tools/make-release.ps1` (Windows) and the
 `mac.yml` GitHub Actions workflow (macOS universal) and published on the
 [Releases](https://github.com/sinefold/runsassistant/releases) page when
-available. Each zip contains the plug-in bundles, `UserManual.html`,
-`RELEASE_NOTES.md`, `README.md`, `LICENSE` and `THIRD_PARTY_NOTICES.md`.
+available (current version: 1.0.0). Each zip contains the plug-in bundles,
+`UserManual.html`, `RELEASE_NOTES.md`, `README.md`, `LICENSE` and
+`THIRD_PARTY_NOTICES.md`.
 
 - **Windows:** copy `Runs Assistant.vst3` into
   `C:\Program Files\Common Files\VST3\` and/or `Runs Assistant.clap` into

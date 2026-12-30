@@ -1,6 +1,6 @@
-# Runs Assistant 0.1.3 - Release Notes
+# Runs Assistant 1.0.0 - Release Notes
 
-Date: 2026-10-09 | Platforms: Windows x64 + macOS universal (arm64 + x86_64)
+Date: 2026-12-31 | Platforms: Windows x64 + macOS universal (arm64 + x86_64)
 | Formats: VST3 + CLAP (+ AU on macOS) | License: AGPLv3 (JUCE 8 open-source tier)
 
 Copyright (C) 2026 sinefold. Source code:
@@ -26,8 +26,8 @@ consume straight through.
 | `LICENSE` | GNU Affero General Public License v3 |
 | `THIRD_PARTY_NOTICES.md` | Third-party components and their licenses |
 
-Zip names: `RunsAssistant-0.1.3-win-x64.zip`,
-`RunsAssistant-0.1.3-mac-universal.zip`. A SHA-256 file accompanies the
+Zip names: `RunsAssistant-1.0.0-win-x64.zip`,
+`RunsAssistant-1.0.0-mac-universal.zip`. A SHA-256 file accompanies the
 Windows zip.
 
 ## Install
@@ -73,6 +73,20 @@ Windows zip.
    above the instrument).
 
 Both builds are universal (arm64 + x86_64).
+
+## What's new in 1.0.0
+
+* **Tuplets density mode (S4/D8)** - a new `Tuplets` toggle beside the Density
+  row turns Beats and Density into a ratio: Density notes in the space of
+  Beats beats (for example 7 notes over 4 beats = 7:4). Off is the original
+  continuous notes-per-beat mode. Exposed as host parameter 13 (Notes/beat /
+  Tuplets), saved in chunk schema v4 and clipboard JSON v3; older chunks and
+  pasted settings load with Notes/beat.
+* **Version 1.0.0** - first stable release; the plug-in title now shows
+  v1.0.0. Backward compatible with 0.1.x projects (chunks v1-v4 all load).
+* **Docs and landing page** - new README landing page with the demo video,
+  audio demos, screenshots and links to the VI-Control release thread;
+  third-party notices and license attribution are included in the zips.
 
 ## What's new in 0.1.3
 

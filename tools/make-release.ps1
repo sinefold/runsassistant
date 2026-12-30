@@ -1,6 +1,6 @@
 # Runs Assistant P4 release packer (Windows).
 # Assembles a versioned zip from a Release build into out/ (gitignored):
-#   pwsh tools/make-release.ps1 [-Version 0.1.0]
+#   pwsh tools/make-release.ps1 [-Version 1.0.0]
 # Version defaults to PROJECT_VERSION in CMakeLists.txt (single source of
 # truth); -Version overrides it for one-off packs.
 # Contains VST3 + CLAP + docs (plan.md P4: no installer, no REAPER binaries,
