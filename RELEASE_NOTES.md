@@ -3,6 +3,9 @@
 Date: 2026-10-09 | Platforms: Windows x64 + macOS universal (arm64 + x86_64)
 | Formats: VST3 + CLAP (+ AU on macOS) | License: AGPLv3 (JUCE 8 open-source tier)
 
+Copyright (C) 2026 sinefold. Source code:
+https://github.com/sinefold/runsassistant
+
 Runs Assistant is a MIDI "middleware" plug-in: play two notes together to fire a
 realistic scale run between them - shaped in time (S-curve) and accented to the
 beat, over a chosen number of host beats. Insert it before your virtual
@@ -21,6 +24,7 @@ consume straight through.
 | `RELEASE_NOTES.md` | This file |
 | `README.md` | Project overview, build-from-source instructions |
 | `LICENSE` | GNU Affero General Public License v3 |
+| `THIRD_PARTY_NOTICES.md` | Third-party components and their licenses |
 
 Zip names: `RunsAssistant-0.1.3-win-x64.zip`,
 `RunsAssistant-0.1.3-mac-universal.zip`. A SHA-256 file accompanies the
@@ -133,11 +137,11 @@ Both builds are universal (arm64 + x86_64).
 * No undo manager and no preset files in v1: use Copy/Paste for settings
   before experimenting.
 * Known-unfinished: the manual REAPER verification checklist (plan P4) is
-  pending owner pass. AU validation (`auval`, both personalities) now gates
-  the macOS build in `mac.yml`.
+  pending maintainer pass. AU validation (`auval`, both personalities) now
+  gates the macOS build in `mac.yml`.
 
 ## Getting involved
 
-Source, issue tracker and the normative `specification.md` live in the
-repository. Contributions welcome - see `AGENTS.md` for the dev loop
-(build -> ctest -> deploy -> REAPER pass).
+Source, issue tracker and the normative `specification.md` live at
+https://github.com/sinefold/runsassistant. Contributions welcome - see
+`AGENTS.md` for the dev loop (build -> ctest -> deploy -> REAPER pass).

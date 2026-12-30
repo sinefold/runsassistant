@@ -1,3 +1,4 @@
+// Runs Assistant - Copyright (C) 2026 sinefold. SPDX-License-Identifier: AGPL-3.0-only
 // Test runner entry point. All TEST_CASEs self-register.
 
 #include <cstdio>

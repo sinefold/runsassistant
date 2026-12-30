@@ -1,10 +1,10 @@
 # Runs Assistant - Build Plan (VST3 / CLAP / AU)
 
-Companion to `native/specification.md` (read the spec first; section numbers below
+Companion to `specification.md` (read the spec first; section numbers below
 refer to it as S1..S14). Stack: JUCE 8 + CMake + C++17, AGPLv3, community/free.
-Conventions and house rules follow the author's house style;
-each phase ends in a testable state with explicit exit criteria. This plug-in is
-smaller than the sibling project: the whole plan is roughly **3-5 weeks part-time**.
+Conventions and house rules follow the author's house style; each phase ends in
+a testable state with explicit exit criteria. The whole plan is roughly
+**3-5 weeks part-time**.
 
 Target folder map (scaffolded in P0, filled in per phase):
 
@@ -25,10 +25,10 @@ RunsAssistant/
   tests/             headless conformance vectors + instrumented realtime tests
 ```
 
-Conventions: ASCII-only sources; no
-allocation/locks/file-IO on the audio thread; `Source/core` never includes JUCE
-headers (enforced by a CI include-check); every consumed MIDI event is either
-re-sent or consumed by a documented rule (S3.2, S5.8).
+Conventions: ASCII-only sources; no allocation/locks/file-IO on the audio
+thread; `Source/core` never includes JUCE headers (enforced by a CI
+include-check); every consumed MIDI event is either re-sent or consumed by a
+documented rule (S3.2, S5.8).
 
 ---
 
@@ -37,12 +37,12 @@ re-sent or consumed by a documented rule (S3.2, S5.8).
 Goal: all formats build and pass MIDI through untouched before any engine work.
 
 Tasks:
-1. Pin JUCE 8 (same fetch-pin strategy as the house project) + CMake presets (win-x64).
+1. Pin JUCE 8 (git submodule at tag 8.0.15) + CMake presets (win-x64).
 2. Scaffold one `AudioProcessor` that passes MIDI through (offsets untouched) and
    exposes the S4 parameters (incl. engine switch as a discrete parameter).
 3. Build VST3 + CLAP + both AU personalities + Standalone (AU built, deferred to
    D3's post-v1 validation).
-4. Port `tools/deploy.ps1` from the house project (close REAPER first, CLAP to
+4. Add `tools/deploy.ps1` (close REAPER first, CLAP to
    `%LOCALAPPDATA%\Programs\Common\CLAP\`, merge VST3 bundle into
    `%COMMONPROGRAMFILES%\VST3\`).
 5. Spike: log ppq/bpm/timeSig/isPlaying per block in REAPER playing and stopped,
@@ -102,7 +102,7 @@ Exit criteria:
 
 ## P3 - Editor (1-1.5 weeks)
 
-Goal: the S9 panel, matching the house look-and-feel (dark theme, same widget
+Goal: the S9 panel, matching the house look-and-feel (dark theme, flat widget
 style), no graph.
 
 Tasks:
@@ -128,8 +128,8 @@ Exit criteria (manual, REAPER):
 Goal: shippable community zip.
 
 Tasks:
-1. CTest suite green in CI (Windows runner; GitHub Actions workflow like the
-   house one, minus macOS until D3's post-v1 AU phase).
+1. CTest suite green in CI (Windows runner; GitHub Actions workflow, minus
+   macOS until D3's post-v1 AU phase).
 2. `pluginval` strict on VST3 + CLAP.
 3. REAPER manual checklist from S10 fully signed; note deviations in the spec's
    section 13 list.

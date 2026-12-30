@@ -1,3 +1,4 @@
+// Runs Assistant - Copyright (C) 2026 sinefold. SPDX-License-Identifier: AGPL-3.0-only
 // P2 headless conformance tests (plan.md P2, specification.md S10): pair
 // capture matrix, epsilon alignment, cut matrix, emission alignment math,
 // CC mapping and absorption, RUN1 chunk round-trip. All through the REAL

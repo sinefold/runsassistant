@@ -1,3 +1,4 @@
+// Runs Assistant - Copyright (C) 2026 sinefold. SPDX-License-Identifier: AGPL-3.0-only
 #pragma once
 
 // OfflineRun: complete-run rendering for the export path (drag a rendered

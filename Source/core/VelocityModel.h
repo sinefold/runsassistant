@@ -1,3 +1,4 @@
+// Runs Assistant - Copyright (C) 2026 sinefold. SPDX-License-Identifier: AGPL-3.0-only
 #pragma once
 
 // VelocityModel: S5.3/S5.7 velocity stack. Plain C++17, no JUCE.

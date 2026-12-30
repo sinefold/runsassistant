@@ -1,3 +1,4 @@
+// Runs Assistant - Copyright (C) 2026 sinefold. SPDX-License-Identifier: AGPL-3.0-only
 #pragma once
 
 // Minimal dependency-free test framework for core conformance tests.

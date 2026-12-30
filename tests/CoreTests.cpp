@@ -1,3 +1,4 @@
+// Runs Assistant - Copyright (C) 2026 sinefold. SPDX-License-Identifier: AGPL-3.0-only
 // Core conformance vectors: CurveMap (S5.5), ScaleModel (S5.3/S5.4/S3.2/S9),
 // VelocityModel (S5.3/S5.7).
 

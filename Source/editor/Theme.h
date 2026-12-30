@@ -1,9 +1,9 @@
+// Runs Assistant - Copyright (C) 2026 sinefold. SPDX-License-Identifier: AGPL-3.0-only
 #pragma once
 
-// Editor theme (plan.md P3): flat dark look matching the house
-// style (specification.md D16 / S9 "house palette"). Colors mirror
-// the house Theme.h; widgets are borderless flat fills, keyboard focus
-// draws the only outline. ASCII-only strings everywhere.
+// Editor theme (plan.md P3): flat dark look matching the house style
+// (specification.md D16 / S9 "house palette"). Widgets are borderless flat
+// fills, keyboard focus draws the only outline. ASCII-only strings everywhere.
 
 #include <juce_gui_basics/juce_gui_basics.h>
 

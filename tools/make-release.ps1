@@ -6,7 +6,8 @@
 # Contains VST3 + CLAP + docs (plan.md P4: no installer, no REAPER binaries,
 # AU pack happens on a Mac in the D3 post-v1 phase):
 #   Runs Assistant.vst3 / Runs Assistant.clap
-#   UserManual.html (docs/)   RELEASE_NOTES.md   README.md   LICENSE (if any)
+#   UserManual.html (docs/)   RELEASE_NOTES.md   README.md   LICENSE
+#   THIRD_PARTY_NOTICES.md
 param (
     [string]$Version = ""
 )
@@ -50,6 +51,9 @@ Copy-Item -LiteralPath (Join-Path $root "RELEASE_NOTES.md") -Destination (Join-P
 Copy-Item -LiteralPath (Join-Path $root "docs/UserManual.html") -Destination (Join-Path $stage "UserManual.html") -Force
 if (Test-Path -LiteralPath (Join-Path $root "LICENSE")) {
     Copy-Item -LiteralPath (Join-Path $root "LICENSE") -Destination (Join-Path $stage "LICENSE") -Force
+}
+if (Test-Path -LiteralPath (Join-Path $root "THIRD_PARTY_NOTICES.md")) {
+    Copy-Item -LiteralPath (Join-Path $root "THIRD_PARTY_NOTICES.md") -Destination (Join-Path $stage "THIRD_PARTY_NOTICES.md") -Force
 }
 
 $zip = Join-Path $out "RunsAssistant-$Version-win-x64.zip"

@@ -69,7 +69,7 @@ deploy.
 | P4 CI/pluginval/release packaging | in place; REAPER checklist pending |
 | P5 v2 backlog | not scheduled |
 
-Manual REAPER verification (owner) after each build, per plan P4:
+Manual REAPER verification (maintainer) after each build, per plan P4:
 engine on + pair on beat -> run aligned/audible; engine off passthrough;
 jab late-publish; curve/accent/arc sweeps; fold vs zig-zag; cuts on early
 release + loop wrap; save/load round trip; CC87 + CC88..95 with mirroring;

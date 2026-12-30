@@ -1,7 +1,7 @@
 # Runs Assistant - GitHub Actions CI (Windows).
 # Configure + build all formats, run the CTest suite, then pluginval strict
-# on the VST3 + CLAP artefacts (plan.md P4). Adapted from the house CI
-# pattern (windows-only until the D3 post-v1 AU phase).
+# on the VST3 + CLAP artefacts (plan.md P4). Windows-only until the D3
+# post-v1 AU phase.
 name: CI
 
 on:

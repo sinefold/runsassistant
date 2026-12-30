@@ -51,9 +51,9 @@ overlapping notes) or stop before the next note starts.
 
 ## 2. Formats and hosts
 
-One codebase, the same plug-in personalities across formats;
-this plug-in is MIDI-only with at most one silent audio passthrough bus where the
-format demands one.
+One codebase, the same plug-in personalities across formats; this plug-in is
+MIDI-only with at most one silent audio passthrough bus where the format
+demands one.
 
 | Format | Personality | Notes |
 |---|---|---|
@@ -64,8 +64,8 @@ format demands one.
 
 Primary validation host v1: REAPER (Windows, VST3 + CLAP). Other hosts best-effort;
 no per-host routing table needed because the plug-in only emits notes on its own
-output, which hosts deliver inline in the chain (the VST3 legacy-CC-host caveats of
-the sibling project do not apply to notes).
+output, which hosts deliver inline in the chain (the VST3 legacy-CC-host caveats
+do not apply to notes).
 
 ---
 
@@ -483,7 +483,7 @@ preallocated in prepareToPlay. Denormal-safe; no float comparisons without epsil
 
 Chunk: magic `RUN1` + u32 schema_version + all parameters (section 4) + settings
 (engine source type + numbers + bindings table + tuning constants + GUI window
-size footer `RUNV`, same pattern as the house project). Validation: magic + version check,
+size footer `RUNV`). Validation: magic + version check,
 range-clamp every field, ignore trailing bytes, reject truncated chunks (keep
 current state). Schema v2 adds the Overlap parameter; v1 chunks load with
 Overlap off. Schema v3 adds the Humanize/Seed parameters and the two humanize
@@ -783,8 +783,8 @@ planned behavior, the shipped behavior, and the reason.
     CurveMap.h.
 
 12. **Note overlap toggle (S5.8).** Not in the v1 table; added as host
-    parameter row 10 (default off, chunk covered by schema v2) after the
-    owner report "add a toggle to choose if produced notes overlap" - many
+    parameter row 10 (default off, chunk covered by schema v2) after a user
+    request to choose whether produced notes overlap - many
     virtual instruments engage their legato mode only when the notes
     overlap. It reuses the gate-fraction tuning value as the overhang share
     and is not CC-mappable (bindings table unchanged at 8 rows; every
@@ -823,7 +823,7 @@ planned behavior, the shipped behavior, and the reason.
     chunk at the next save because the flush runs inside the state write.
 
 16. **Humanize/Seed (S5.9).** Deferred to v2 in S12 as "velocity
-    humanization"; promoted to v1 at the owner request (velocity AND timing,
+    humanization"; promoted to v1 at the author's request (velocity AND timing,
     strengths as main-panel H.vel/H.time sliders over chunk-only state).
     Shipped as host parameter rows 11/12,
     chunk schema v3, no CC binding (bindings table stays 8 rows, same as the
@@ -831,7 +831,7 @@ planned behavior, the shipped behavior, and the reason.
     (never serialized); only the seed parameter (default 0 = fresh per run)
     persists.
 
-17. **Tuplet density mode (S4/D8).** Added at the owner request (user
+17. **Tuplet density mode (S4/D8).** Added at the author's request (user
     feedback: switch between continuous notes-per-beat and a ratio such as
     7:4). Shipped as host parameter row 13 (choice Notes/beat / Tuplets,
     default Notes/beat, no CC binding) and a `Tuplets` checkbox beside the

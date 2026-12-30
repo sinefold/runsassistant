@@ -1,3 +1,4 @@
+// Runs Assistant - Copyright (C) 2026 sinefold. SPDX-License-Identifier: AGPL-3.0-only
 // Runs Assistant - live-session invariant harness (plan.md P4 hardening,
 // specification.md S10). Drives the REAL RunsProcessor::processBlock with a
 // stub playhead across long, deterministic, randomized sessions and asserts

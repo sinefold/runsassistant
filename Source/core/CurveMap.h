@@ -1,3 +1,4 @@
+// Runs Assistant - Copyright (C) 2026 sinefold. SPDX-License-Identifier: AGPL-3.0-only
 #pragma once
 
 // CurveMap: S5.5 shape (power-S map). Plain C++17, no JUCE.

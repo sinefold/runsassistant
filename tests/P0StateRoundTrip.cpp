@@ -1,3 +1,4 @@
+// Runs Assistant - Copyright (C) 2026 sinefold. SPDX-License-Identifier: AGPL-3.0-only
 // P0 headless gate (plan.md P0): parameter defaults/ranges, state
 // round-trip, MIDI passthrough invariance with the engine Off.
 #include "../Source/processor/PluginProcessor.h"

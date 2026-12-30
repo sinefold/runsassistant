@@ -2,8 +2,9 @@
 # Runs only on demand: Actions tab -> "Mac Build (manual)" -> Run workflow,
 # or: gh workflow run mac.yml --ref main
 # Stages the same payload as tools/make-release.ps1 (Windows): plug-in
-# bundles + UserManual.html + RELEASE_NOTES.md + README.md + LICENSE, plus
-# the AU personalities (aumf + aumi) which only exist on macOS. Standalone
+# bundles + UserManual.html + RELEASE_NOTES.md + README.md + LICENSE +
+# THIRD_PARTY_NOTICES.md, plus the AU personalities (aumf + aumi) which only
+# exist on macOS. Standalone
 # is dev-only and stays out of the zip.
 name: Mac Build (manual)
 
@@ -66,7 +67,7 @@ jobs:
             cp -R "$mfx/CLAP/RunsAssistantMFX.clap" release/
           fi
           # Same docs payload as tools/make-release.ps1.
-          cp README.md RELEASE_NOTES.md LICENSE release/
+          cp README.md RELEASE_NOTES.md LICENSE THIRD_PARTY_NOTICES.md release/
           cp docs/UserManual.html release/UserManual.html
           ls -R release
 

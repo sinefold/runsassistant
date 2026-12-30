@@ -1,3 +1,4 @@
+// Runs Assistant - Copyright (C) 2026 sinefold. SPDX-License-Identifier: AGPL-3.0-only
 // Offline export conformance (drag-to-DAW path, Source/core/OfflineRun.h):
 // a complete run rendered for explicit endpoints must come back time-sorted,
 // fully paired, closed by the tail note-off, with the S5.7 accent weights

@@ -1,3 +1,4 @@
+// Runs Assistant - Copyright (C) 2026 sinefold. SPDX-License-Identifier: AGPL-3.0-only
 // Parameterized sweeps, specification.md S10: global invariants across beats x
 // density x spans x directions x walk modes. Fast (< 2s total).
 

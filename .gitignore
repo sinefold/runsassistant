@@ -6,3 +6,4 @@ deploy.local.ps1
 build/
 out/
 .cmake/
+*.exe

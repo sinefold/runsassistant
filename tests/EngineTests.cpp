@@ -1,3 +1,4 @@
+// Runs Assistant - Copyright (C) 2026 sinefold. SPDX-License-Identifier: AGPL-3.0-only
 // Engine conformance vectors, specification.md S10 + S3.2/S5.1-S5.8:
 // pair detection matrix, epsilon alignment, endpoint snapping, walk modes,
 // gate math, cut semantics, velocity stack, tail-end steady.
