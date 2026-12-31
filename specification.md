@@ -73,8 +73,8 @@ do not apply to notes).
 
 ### 3.1 Engine states
 
-Three states: **Off** (pass-through), **Up**, **Down**. Boots Off; the state persists
-in the project chunk.
+Three states: **Off** (pass-through), **Up**, **Down**. Boots Up (the factory default;
+see section 4); the state persists in the project chunk.
 
 Switch sources (settings):
 

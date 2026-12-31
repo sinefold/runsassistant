@@ -141,8 +141,7 @@ instruments, harp/guitar glissando-style lines that stay in key and on the beat.
 
 <h2 id="install">2. Install &amp; routing</h2>
 <ol>
-  <li>Copy the plug-in bundles into your VST3 / CLAP / AU folders (or run the installer
-  provided with the release).</li>
+  <li>Copy the plug-in bundles from the release zip into your VST3 / CLAP / AU folders.</li>
   <li>Rescan plugins in your DAW.</li>
   <li>Insert Runs Assistant on a <strong>MIDI track as the first plug-in</strong>, ahead of
   the instrument that should play the run (e.g. Runs Assistant &rarr; sampler &rarr; mixer).</li>
@@ -186,7 +185,7 @@ instruments, harp/guitar glissando-style lines that stay in key and on the beat.
   <li>Pick a scale: <strong>Tonic</strong> + <strong>Mode</strong> (defaults: C, Major).</li>
   <li>Set <strong>Beats</strong> to 4 and <strong>Density</strong> to 5 notes/beat - that
   makes a 20-note run over 4 beats.</li>
-  <li>Press play (or stay stopped - both work, see <a href="#shape">5</a>), then play two
+  <li>Press play (or stay stopped - both work, see <a href="#shape">8</a>), then play two
   notes together, for example C4 and C5. The pair disappears and a 20-note C major run
   from C4 to C5 fires, aligned to the next beat.</li>
   <li>Want a tuplet instead? Tick <strong>Tuplets</strong> beside the Density row and set
@@ -197,7 +196,7 @@ instruments, harp/guitar glissando-style lines that stay in key and on the beat.
 
 <h2 id="engine">4. Engine states: Off / Up / Down</h2>
 <p>The three buttons in the title row are the engine switch. Exactly one is active. The
-engine boots in <strong>Off</strong> and the state is saved with your project.</p>
+engine boots in <strong>Up</strong> and the state is saved with your project.</p>
 <table>
   <tr><th>State</th><th>Behaviour</th></tr>
   <tr><td><strong>Off</strong></td><td>Full pass-through. Every note, CC, program change and
@@ -384,8 +383,8 @@ has to repeat material. The choice is live at trigger time.</p>
   crowd the middle and spread at the rims as you raise Curve.</li>
   <li>The faint straight diagonal is the 0% (even) reference. Higher Curve bends the line
   away from it.</li>
-  <li>It follows Curve, Beats and Density live. It is an illustration only - it is not
-  interactive and shows no playhead.</li>
+  <li>It follows Curve, Beats, Density and the Tuplets mode live. It is an illustration
+  only - it is not interactive and shows no playhead.</li>
 </ul>
 
 <h2 id="humanize">12. Humanize and Seed</h2>
@@ -411,8 +410,8 @@ seed and strengths travel with your project.</p>
   walk - only the notes <em>inside</em> the run move.</li>
   <li>The accent model still judges each note against its un-jittered grid position, so the
   metric emphasis stays honest.</li>
-  <li>Neither control is MIDI CC-mappable (nor is Overlap); they are driven from the panel,
-  host automation (Humanize/Seed) or the saved state.</li>
+  <li>Neither control is MIDI CC-mappable (nor are Overlap or Tuplets); they are driven
+  from the panel, host automation (Humanize/Seed) or the saved state.</li>
 </ul>
 <div class="box tip">
   <span class="t">Pinning a run you liked</span>
@@ -434,6 +433,8 @@ and hands it to the OS as a file you can drop straight into your DAW:</p>
 <ul>
   <li>Direction follows the endpoints: lower&rarr;higher renders an Up run, higher&rarr;lower
   a Down run. Start carries the first velocity, Target the last.</li>
+  <li>In Tuplets mode the export follows the same ratio: the note count is Density and
+  the span is Beats (e.g. 7 notes over 4 beats for 7:4).</li>
   <li>The file starts at beat 0 with 480 ticks per quarter, carries the current tempo and
   time signature (120 bpm / 4/4 if the host reported none) and a track name. Drop it on a
   bar line and the accents land on bar lines.</li>
@@ -513,7 +514,7 @@ engine source is Notes/PC - shows <code>cc:--</code>.</p>
   <tr><td>Tonic</td><td>93</td><td>12 steps across the CC range</td></tr>
   <tr><td>Mode</td><td>94</td><td>Steps across the mode list</td></tr>
   <tr><td>Walk</td><td>95</td><td>0-63 Fold, 64-127 Zig-zag</td></tr>
-  <tr><td>Overlap / Humanize / Seed / H.vel / H.time</td><td>-</td><td>Not CC-mappable</td></tr>
+  <tr><td>Tuplets / Overlap / Humanize / Seed / H.vel / H.time</td><td>-</td><td>Not CC-mappable</td></tr>
 </table>
 <ul>
   <li>Bound CCs are consumed (never echoed back to the MIDI stream) while the engine is on;
@@ -539,7 +540,7 @@ engine source is Notes/PC - shows <code>cc:--</code>.</p>
 </table>
 
 <h2 id="automation">18. Host automation</h2>
-<p>All twelve parameters are host-automatable and named as on the panel:</p>
+<p>All thirteen parameters are host-automatable and named as on the panel:</p>
 <p>
   <span class="pill">Engine (Off/Up/Down)</span> <span class="pill">Beats</span>
   <span class="pill">Density</span> <span class="pill">Curve</span>
@@ -547,6 +548,7 @@ engine source is Notes/PC - shows <code>cc:--</code>.</p>
   <span class="pill">Tonic</span> <span class="pill">Mode</span>
   <span class="pill">Walk</span> <span class="pill">Overlap</span>
   <span class="pill">Humanize</span> <span class="pill">Seed</span>
+  <span class="pill">Density mode (Notes/beat / Tuplets)</span>
 </p>
 <p>Settings (engine source, CC bindings, tuning constants, humanize strengths) are project
 state but deliberately <em>not</em> host parameters. Changing the engine from the GUI marks
